@@ -28,7 +28,7 @@ import {
 import { buildShoppingList, formatShoppingList, groupShoppingList } from './lib/shoppingList'
 import { loadFromStorage, saveToStorage } from './lib/storage'
 import { isSupabaseConfigured } from './lib/supabase'
-import { createSupabaseRecipe, getSupabaseRecipes, type SupabaseRecipe } from './services/supabaseRecipes'
+import { getSupabaseRecipes, type SupabaseRecipe } from './services/supabaseRecipes'
 import type { MealSlot, MealType, PlanConfig, PurchaseCategory, Recipe, RecipeCategory, ShoppingEdits } from './types'
 
 type View = 'config' | 'suggestions' | 'plan' | 'shopping' | 'favorites' | 'supabase'
@@ -916,30 +916,6 @@ function SupabaseView() {
     }
   }
 
-  async function createTestRecipe() {
-    setLoading(true)
-    setMessage('')
-    setError('')
-    try {
-      await createSupabaseRecipe({
-        title: `Receta de prueba ${new Date().toLocaleTimeString('es-AR')}`,
-        description: 'Creada desde la app para validar la conexión con Supabase.',
-        category: 'prueba',
-        cuisine: 'Argentina',
-        meal_type: 'cena',
-        difficulty: 'Fácil',
-        prep_time_minutes: 15,
-        servings: 2,
-        instructions: 'Registro de prueba. Puede borrarse desde Supabase.',
-      })
-      await loadRecipes()
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'No se pudo crear la receta de prueba.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
     if (isSupabaseConfigured) {
       void loadRecipes()
@@ -973,15 +949,6 @@ function SupabaseView() {
             >
               <RefreshCw size={17} />
               Leer recetas
-            </button>
-            <button
-              type="button"
-              onClick={createTestRecipe}
-              disabled={!isSupabaseConfigured || loading}
-              className="actionButton disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <ListPlus size={17} />
-              Crear prueba
             </button>
           </div>
         </div>

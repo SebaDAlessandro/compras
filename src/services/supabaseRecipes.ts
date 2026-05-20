@@ -15,8 +15,6 @@ export interface SupabaseRecipe {
   updated_at: string
 }
 
-export type CreateSupabaseRecipe = Omit<SupabaseRecipe, 'id' | 'created_at' | 'updated_at'>
-
 function requireSupabase() {
   if (!supabase) {
     throw new Error('Supabase no está configurado. Revisá VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.')
@@ -29,11 +27,4 @@ export async function getSupabaseRecipes(): Promise<SupabaseRecipe[]> {
   const { data, error } = await client.from('recipes').select('*').order('created_at', { ascending: false })
   if (error) throw error
   return data ?? []
-}
-
-export async function createSupabaseRecipe(recipe: CreateSupabaseRecipe): Promise<SupabaseRecipe> {
-  const client = requireSupabase()
-  const { data, error } = await client.from('recipes').insert(recipe).select('*').single()
-  if (error) throw error
-  return data
 }

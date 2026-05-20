@@ -62,6 +62,7 @@ create table if not exists public.shopping_list_items (
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at = now();
@@ -82,61 +83,30 @@ alter table public.meal_plans enable row level security;
 alter table public.shopping_lists enable row level security;
 alter table public.shopping_list_items enable row level security;
 
+create index if not exists idx_recipe_ingredients_recipe_id on public.recipe_ingredients(recipe_id);
+create index if not exists idx_recipe_ingredients_ingredient_id on public.recipe_ingredients(ingredient_id);
+create index if not exists idx_meal_plans_recipe_id on public.meal_plans(recipe_id);
+create index if not exists idx_shopping_list_items_shopping_list_id on public.shopping_list_items(shopping_list_id);
+create index if not exists idx_shopping_list_items_ingredient_id on public.shopping_list_items(ingredient_id);
+
 create policy "public read recipes"
 on public.recipes for select
 to anon, authenticated
 using (true);
-
-create policy "development insert recipes"
-on public.recipes for insert
-to anon, authenticated
-with check (true);
 
 create policy "public read ingredients"
 on public.ingredients for select
 to anon, authenticated
 using (true);
 
-create policy "development insert ingredients"
-on public.ingredients for insert
-to anon, authenticated
-with check (true);
-
 create policy "public read recipe ingredients"
 on public.recipe_ingredients for select
 to anon, authenticated
 using (true);
 
-create policy "development write recipe ingredients"
-on public.recipe_ingredients for all
-to anon, authenticated
-using (true)
-with check (true);
-
-create policy "development meal plans"
-on public.meal_plans for all
-to anon, authenticated
-using (true)
-with check (true);
-
-create policy "development shopping lists"
-on public.shopping_lists for all
-to anon, authenticated
-using (true)
-with check (true);
-
-create policy "development shopping list items"
-on public.shopping_list_items for all
-to anon, authenticated
-using (true)
-with check (true);
-
 grant usage on schema public to anon, authenticated;
-grant select, insert, update, delete on
+grant select on
   public.recipes,
   public.ingredients,
-  public.recipe_ingredients,
-  public.meal_plans,
-  public.shopping_lists,
-  public.shopping_list_items
+  public.recipe_ingredients
 to anon, authenticated;
