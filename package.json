@@ -16,6 +16,7 @@
     "vite": "^8.0.10"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.106.0",
     "@tailwindcss/vite": "^4.3.0",
     "lucide-react": "^1.14.0",
     "react": "^19.2.6",

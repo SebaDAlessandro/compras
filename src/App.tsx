@@ -2,6 +2,7 @@ import {
   CalendarDays,
   Check,
   Clipboard,
+  Database,
   Download,
   Heart,
   ListPlus,
@@ -26,9 +27,11 @@ import {
 } from './lib/planner'
 import { buildShoppingList, formatShoppingList, groupShoppingList } from './lib/shoppingList'
 import { loadFromStorage, saveToStorage } from './lib/storage'
+import { isSupabaseConfigured } from './lib/supabase'
+import { createSupabaseRecipe, getSupabaseRecipes, type SupabaseRecipe } from './services/supabaseRecipes'
 import type { MealSlot, MealType, PlanConfig, PurchaseCategory, Recipe, RecipeCategory, ShoppingEdits } from './types'
 
-type View = 'config' | 'suggestions' | 'plan' | 'shopping' | 'favorites'
+type View = 'config' | 'suggestions' | 'plan' | 'shopping' | 'favorites' | 'supabase'
 
 const emptyEdits: ShoppingEdits = {
   checked: {},
@@ -43,6 +46,7 @@ const navItems: Array<{ id: View; label: string; icon: typeof Utensils }> = [
   { id: 'plan', label: 'Plan', icon: Sparkles },
   { id: 'shopping', label: 'Compras', icon: ShoppingBasket },
   { id: 'favorites', label: 'Favoritos', icon: Heart },
+  { id: 'supabase', label: 'Supabase', icon: Database },
 ]
 
 const mealTypes: MealType[] = ['desayuno', 'almuerzo', 'merienda', 'cena']
@@ -349,6 +353,7 @@ function App() {
           />
         )}
 
+        {view === 'supabase' && <SupabaseView />}
       </main>
 
       {selectedRecipe && (
@@ -886,6 +891,119 @@ function FavoritesView(props: {
           ))}
         </div>
       )}
+    </section>
+  )
+}
+
+function SupabaseView() {
+  const [remoteRecipes, setRemoteRecipes] = useState<SupabaseRecipe[]>([])
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  async function loadRecipes() {
+    setLoading(true)
+    setMessage('')
+    setError('')
+    try {
+      const data = await getSupabaseRecipes()
+      setRemoteRecipes(data)
+      setMessage(`Conexión OK. ${data.length} recetas leídas desde Supabase.`)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'No se pudo leer Supabase.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function createTestRecipe() {
+    setLoading(true)
+    setMessage('')
+    setError('')
+    try {
+      await createSupabaseRecipe({
+        title: `Receta de prueba ${new Date().toLocaleTimeString('es-AR')}`,
+        description: 'Creada desde la app para validar la conexión con Supabase.',
+        category: 'prueba',
+        cuisine: 'Argentina',
+        meal_type: 'cena',
+        difficulty: 'Fácil',
+        prep_time_minutes: 15,
+        servings: 2,
+        instructions: 'Registro de prueba. Puede borrarse desde Supabase.',
+      })
+      await loadRecipes()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'No se pudo crear la receta de prueba.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (isSupabaseConfigured) {
+      void loadRecipes()
+    }
+  }, [])
+
+  return (
+    <section className="space-y-4">
+      <SectionHeader
+        icon={<Database size={22} />}
+        title="Prueba de Supabase"
+        text="Validá que el deploy y la base puedan leer la tabla recipes."
+      />
+
+      <div className="rounded-lg border border-orange-100 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-bold">Estado de conexión</p>
+            <p className={`mt-1 text-sm ${isSupabaseConfigured ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {isSupabaseConfigured
+                ? 'Variables detectadas. La app intentará leer desde Supabase.'
+                : 'Faltan VITE_SUPABASE_URL y/o VITE_SUPABASE_ANON_KEY. La app sigue funcionando con recetas locales.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={loadRecipes}
+              disabled={!isSupabaseConfigured || loading}
+              className="actionButton disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw size={17} />
+              Leer recetas
+            </button>
+            <button
+              type="button"
+              onClick={createTestRecipe}
+              disabled={!isSupabaseConfigured || loading}
+              className="actionButton disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <ListPlus size={17} />
+              Crear prueba
+            </button>
+          </div>
+        </div>
+
+        {loading && <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800">Conectando con Supabase...</p>}
+        {message && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
+        {error && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {remoteRecipes.length === 0 ? (
+          <EmptyState text="Todavía no hay recetas cargadas desde Supabase o falta configurar el proyecto." />
+        ) : (
+          remoteRecipes.map((recipe) => (
+            <div key={recipe.id} className="rounded-lg border border-orange-100 bg-white p-4 shadow-sm">
+              <p className="text-xs font-bold uppercase text-amber-700">{recipe.cuisine ?? 'Sin cocina'}</p>
+              <h3 className="mt-1 font-bold">{recipe.title}</h3>
+              <p className="mt-2 text-sm text-stone-600">{recipe.description ?? 'Sin descripción'}</p>
+            </div>
+          ))
+        )}
+      </div>
     </section>
   )
 }
